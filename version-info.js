@@ -60,16 +60,8 @@ var update_version_info = {};
     const RODEC_MX = 0x7f00;
     const RODEC_ONE = 0x7f80;
     
-    update_version_info.add_version(RODEC_MX, "1.0.2", "rodec-mx-1.0.2.img");
-    update_version_info.add_version(RODEC_MX, "1.0.3", "rodec-mx-1.0.3.img");
-    update_version_info.add_version(RODEC_MX, "1.0.4", "rodec-mx-1.0.4.img");
-    update_version_info.add_version(RODEC_MX, "1.0.5", "rodec-mx-1.0.5.img");
+  
     update_version_info.add_version(RODEC_MX, "1.0.6", "rodec-mx-1.0.6.img");
 
-    update_version_info.add_version(RODEC_ONE, "0.1.1", "rodec-one-0.1.1.img");
-    update_version_info.add_version(RODEC_ONE, "0.1.2", "rodec-one-0.1.2.img");
-    update_version_info.add_version(RODEC_ONE, "0.1.3", "rodec-one-0.1.3.img");
-    update_version_info.add_version(RODEC_ONE, "0.1.4", "rodec-one-0.1.4.img");
-    update_version_info.add_version(RODEC_ONE, "0.1.5", "rodec-one-0.1.5.img");
     update_version_info.add_version(RODEC_ONE, "1.0.6", "rodec-one-1.0.6.img");
 })();
