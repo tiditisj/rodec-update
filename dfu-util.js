@@ -1,6 +1,6 @@
 var device = null;
 var downloadImage = null;
-(function() {
+(function () {
     'use strict';
 
     function hex4(n) {
@@ -99,7 +99,7 @@ var downloadImage = null;
 
         let button = form.getElementsByTagName("button")[0];
 
-        for (let i=0; i < interfaces.length; i++) {
+        for (let i = 0; i < interfaces.length; i++) {
             let radio = document.createElement("input");
             radio.type = "radio";
             radio.name = "interfaceIndex";
@@ -138,19 +138,19 @@ var downloadImage = null;
 
                 if (funcDesc) {
                     return {
-                        WillDetach:            ((funcDesc.bmAttributes & 0x08) != 0),
+                        WillDetach: ((funcDesc.bmAttributes & 0x08) != 0),
                         ManifestationTolerant: ((funcDesc.bmAttributes & 0x04) != 0),
-                        CanUpload:             ((funcDesc.bmAttributes & 0x02) != 0),
-                        CanDnload:             ((funcDesc.bmAttributes & 0x01) != 0),
-                        TransferSize:          funcDesc.wTransferSize,
-                        DetachTimeOut:         funcDesc.wDetachTimeOut,
-                        DFUVersion:            funcDesc.bcdDFUVersion
+                        CanUpload: ((funcDesc.bmAttributes & 0x02) != 0),
+                        CanDnload: ((funcDesc.bmAttributes & 0x01) != 0),
+                        TransferSize: funcDesc.wTransferSize,
+                        DetachTimeOut: funcDesc.wDetachTimeOut,
+                        DFUVersion: funcDesc.bcdDFUVersion
                     };
                 } else {
                     return {};
                 }
             },
-            error => {}
+            error => { }
         );
     }
 
@@ -203,23 +203,62 @@ var downloadImage = null;
 
     function logProgress(done, total) {
         //if (logContext) {
-            let progressBar = null;
-            if (readyStatus.lastChild != null && readyStatus.lastChild.tagName.toLowerCase() == "progress") {
-                progressBar = readyStatus.lastChild;
-            }
-            if (!progressBar) {
-                progressBar = document.createElement("progress");
-                readyStatus.appendChild(progressBar);
-            }
-            progressBar.value = done;
-            if (typeof total !== 'undefined') {
-                progressBar.max = total;
-            }
+        let progressBar = null;
+        if (readyStatus.lastChild != null && readyStatus.lastChild.tagName.toLowerCase() == "progress") {
+            progressBar = readyStatus.lastChild;
+        }
+        if (!progressBar) {
+            progressBar = document.createElement("progress");
+            readyStatus.appendChild(progressBar);
+        }
+        progressBar.value = done;
+        if (typeof total !== 'undefined') {
+            progressBar.max = total;
+        }
         //}
     }
 
     let unknownVersionString = "0.9.7-orig";
-    
+
+    let audioDeviceSettings = {
+        channelConfiguration: 0
+    };
+
+    function getChannelConfigOptions(pid) {
+        if ((pid & 0xFFE0) === 0x7F00) {
+            return [
+                { value: 0, label: "Master channel first" },
+                { value: 1, label: "Master channel last" }
+            ];
+        }
+        if ((pid & 0xFFE0) === 0x7F80) {
+            return [
+                { value: 0, label: "Processed audio first" },
+                { value: 1, label: "AUX audio first" }
+            ];
+        }
+        return null;
+    }
+
+    function showAudioDeviceSettings(pid) {
+        const div = document.getElementById('audioDeviceSettingsDiv');
+        const select = document.getElementById('channelConfig');
+        const options = getChannelConfigOptions(pid);
+        if (!options) {
+            div.style.display = 'none';
+            return;
+        }
+        select.innerHTML = '';
+        for (const opt of options) {
+            const el = document.createElement('option');
+            el.value = opt.value;
+            el.textContent = opt.label;
+            select.appendChild(el);
+        }
+        select.value = audioDeviceSettings.channelConfiguration;
+        div.style.display = '';
+    }
+
     function showVersionInfo(currentVersion, updateVersion, extraMessage) {
         currentVersionInfo.innerHTML = "";
         let info = document.createElement("p");
@@ -227,37 +266,37 @@ var downloadImage = null;
         let shortVersion = currentVersion.split("-")[0];
         info.innerHTML = "Current version: <span onclick='this.innerHTML=\"" + currentVersion + "\";'>" + shortVersion + "</span>";
         if (updateVersion != null) {
-          let shortUpdateVersion = updateVersion[0].split("-")[0];
-          info.innerHTML += "<br><b>Update available: <span onclick='this.innerHTML=\"" + updateVersion[0] + "\";'>" + shortUpdateVersion + "</span></b>";
+            let shortUpdateVersion = updateVersion[0].split("-")[0];
+            info.innerHTML += "<br><b>Update available: <span onclick='this.innerHTML=\"" + updateVersion[0] + "\";'>" + shortUpdateVersion + "</span></b>";
         }
         if (extraMessage != null) {
-          info.innerHTML += "<br>" + extraMessage;
+            info.innerHTML += "<br>" + extraMessage;
         }
         currentVersionInfo.appendChild(info);
     }
 
     function findUpdate(pid, currentVersion) {
-       return update_version_info.for_pid(pid).find_version(currentVersion);
+        return update_version_info.for_pid(pid).find_version(currentVersion);
     }
-     
+
     async function checkUpdate(pid, currentVersion) {
         showVersionInfo(currentVersion, null, "Looking for update...");
         let updateVersion = findUpdate(pid, currentVersion);
         try {
-          if (updateVersion != null) {
-            let result = await downloadImage(updateVersion[1]);
-            if (result) {
-                showVersionInfo(currentVersion, updateVersion);
-                return;
+            if (updateVersion != null) {
+                let result = await downloadImage(updateVersion[1]);
+                if (result) {
+                    showVersionInfo(currentVersion, updateVersion);
+                    return;
+                }
             }
-          }
         }
-        catch(e) {
+        catch (e) {
             console.log(e);
         }
         showVersionInfo(currentVersion, null, "No update available");
     }
-  
+
     document.addEventListener('DOMContentLoaded', event => {
         let connectButton = document.querySelector("#connect");
         //let detachButton = document.querySelector("#detach");
@@ -299,23 +338,23 @@ var downloadImage = null;
             serial = searchParams.get("serial");
             // Workaround for Chromium issue 339054
             if (window.location.search.endsWith("/") && serial.endsWith("/")) {
-                serial = serial.substring(0, serial.length-1);
+                serial = serial.substring(0, serial.length - 1);
             }
             fromLandingPage = true;
         }
-        
+
         function hideDownloadLinks() {
-          let downloadLinks = document.querySelectorAll(".selectImage");
-          downloadLinks.forEach((link) => {
-              link.style.display = 'none';
-          });
+            let downloadLinks = document.querySelectorAll(".selectImage");
+            downloadLinks.forEach((link) => {
+                link.style.display = 'none';
+            });
         }
-        
+
         function showDownloadLinks() {
-          let downloadLinks = document.querySelectorAll(".selectImage");
-          downloadLinks.forEach((link) => {
-              link.style.display = 'inline';
-          });
+            let downloadLinks = document.querySelectorAll(".selectImage");
+            downloadLinks.forEach((link) => {
+                link.style.display = 'inline';
+            });
         }
 
         let configForm = document.querySelector("#configForm");
@@ -341,12 +380,12 @@ var downloadImage = null;
         function clearReadyStatus() {
             readyStatus.innerHTML = "";
         }
-        
+
         function setReadyStatus(message) {
             let readyStatusField = document.querySelectorAll("#readyStatus");
             let span = document.createElement("span");
             span.textContent = message;
-            span.onclick = function() {
+            span.onclick = function () {
                 downloadLog.style.display = "";
             }
             readyStatus.appendChild(span);
@@ -365,6 +404,7 @@ var downloadImage = null;
             downloadButton.disabled = true;
             firmwareFileField.disabled = true;
             hideDownloadLinks();
+            document.getElementById('audioDeviceSettingsDiv').style.display = 'none';
         }
 
         function onUnexpectedDisconnect(event) {
@@ -440,7 +480,7 @@ var downloadImage = null;
                                 propertySummary = "inaccessible";
                             }
 
-                            memorySummary += `\n${hexAddr8(segment.start)}-${hexAddr8(segment.end-1)} (${propertySummary})`;
+                            memorySummary += `\n${hexAddr8(segment.start)}-${hexAddr8(segment.end - 1)} (${propertySummary})`;
                         }
                     }
                 }
@@ -493,11 +533,11 @@ var downloadImage = null;
                 //dfuseUploadSizeField.disabled = false;
                 //let segment = device.getFirstWritableSegment();
                 //if (segment) {
-                    device.startAddress = segment.start;
-                    //dfuseStartAddressField.value = "0x" + segment.start.toString(16);
-                    const maxReadSize = device.getMaxReadSize(segment.start);
-                    //dfuseUploadSizeField.value = maxReadSize;
-                    //dfuseUploadSizeField.max = maxReadSize;
+                device.startAddress = segment.start;
+                //dfuseStartAddressField.value = "0x" + segment.start.toString(16);
+                const maxReadSize = device.getMaxReadSize(segment.start);
+                //dfuseUploadSizeField.value = maxReadSize;
+                //dfuseUploadSizeField.max = maxReadSize;
                 //}
             } else {
                 //let dfuseFieldsDiv = document.querySelector("#dfuseFields")
@@ -514,7 +554,7 @@ var downloadImage = null;
                 onDisconnect();
                 device = null;
                 return null;
-                
+
             } else {
                 setLogContext(uploadLog);
                 clearLog(uploadLog);
@@ -527,12 +567,16 @@ var downloadImage = null;
                     device.logWarning("Failed to clear status");
                 }
 
-                let maxSize = 64;
+                let maxSize = 256;
 
                 try {
                     const blob = await device.do_upload(transferSize, maxSize);
-                    let versionString = (await blob.text()).replace(/\0.*$/g,'');
+                    var blobData = await blob.bytes();
+                    const fullString = String.fromCharCode.apply(null, blobData);
+                    const nullIdx = fullString.indexOf('\0');
+                    let versionString = nullIdx !== -1 ? fullString.slice(0, nullIdx) : fullString;
                     if (versionString === false) { versionString = unknownVersionString; }
+                    audioDeviceSettings.channelConfiguration = blobData.length > 64 ? blobData[64] : 0;
                     return versionString;
                     //saveAs(blob, "firmware.bin");
                 } catch (error) {
@@ -544,6 +588,44 @@ var downloadImage = null;
 
             return unknownVersionString;
         }
+
+        async function saveAudioDeviceSettings() {
+            const select = document.getElementById('channelConfig');
+            const newValue = parseInt(select.value);
+
+            // Build a 256-byte settings block:
+            //   bytes 0-3: magic word 0x605f8000 (little-endian)
+            //   byte 4:    channelConfiguration
+            //   rest:      zeros
+            const buf = new ArrayBuffer(256);
+            const view = new DataView(buf);
+            view.setUint32(0, 0x605f8000, true);
+            view.setUint8(4, newValue);
+
+            setLogContext(uploadLog);
+            clearLog(uploadLog);
+            try {
+                let status = await device.getStatus();
+                if (status.state == dfu.dfuERROR) {
+                    await device.clearStatus();
+                }
+            } catch (error) {
+                device.logWarning("Failed to clear status");
+            }
+
+            await device.do_download(transferSize, buf, manifestationTolerant).then(
+                () => {
+                    audioDeviceSettings.channelConfiguration = newValue;
+                    logInfo('Audio settings saved.');
+                    setLogContext(null);
+                },
+                error => {
+                    logError('Failed to save audio settings: ' + error);
+                    setLogContext(null);
+                }
+            );
+        }
+
 
         function autoConnect(vid, serial) {
             dfu.findAllDfuInterfaces().then(
@@ -573,35 +655,36 @@ var downloadImage = null;
                         vid = matching_devices[0].device_.vendorId;
                         pid = matching_devices[0].device_.productId;
                     }
-                    
+
                     let version = await getVersion();
                     if (version != null) {
                         device.firmwareVersion = version;
                         infoDisplay.textContent = infoDisplay.textContent + "Firmware version: " + device.firmwareVersion + "\n";
                         checkUpdate(pid, device.firmwareVersion);
+                        showAudioDeviceSettings(pid);
                     }
                 }
             );
         }
 
-        var makeCRCTable = function(){
+        var makeCRCTable = function () {
             var c;
             var crcTable = [];
-            for(var n =0; n < 256; n++){
+            for (var n = 0; n < 256; n++) {
                 c = n;
-                for(var k =0; k < 8; k++){
-                    c = ((c&1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1));
+                for (var k = 0; k < 8; k++) {
+                    c = ((c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1));
                 }
                 crcTable[n] = c;
             }
             return crcTable;
         }
 
-        var crc32 = function(dataview) {
+        var crc32 = function (dataview) {
             var crcTable = window.crcTable || (window.crcTable = makeCRCTable());
             var crc = 0 ^ (-1);
 
-            for (var i = 0; i < dataview.byteLength; i++ ) {
+            for (var i = 0; i < dataview.byteLength; i++) {
                 crc = (crc >>> 8) ^ crcTable[(crc ^ dataview.getUint8(i)) & 0xFF];
             }
 
@@ -609,37 +692,37 @@ var downloadImage = null;
         };
 
         function copy(src) {
-          var dst = new ArrayBuffer(src.byteLength);
-          new Uint8Array(dst).set(new Uint8Array(src));
-          return dst;
+            var dst = new ArrayBuffer(src.byteLength);
+            new Uint8Array(dst).set(new Uint8Array(src));
+            return dst;
         }
-        
+
         var last_crc = 0;
 
         function validate_crc(buffer) {
             let view = new DataView(buffer);
-            
+
             var size_offset = 0;
             var crc_offset = 0;
-            
+
             if (view.getUint32(0, true) == 0x20008000) {
-              size_offset = 0x180;
-              crc_offset = 0x184;
+                size_offset = 0x180;
+                crc_offset = 0x184;
             }
             else if (view.getUint32(0, true) == 0x2001f800) {
-              size_offset = 0x29c;
-              crc_offset = 0x2a0;
+                size_offset = 0x29c;
+                crc_offset = 0x2a0;
             }
             else if (view.getUint32(0, true) == 0x605FFE00) {
                 if (view.byteLength != 256) return false;
                 return true;
             }
-            
+
             let size = view.getUint32(size_offset, true);
             let crc = view.getUint32(crc_offset, true);
-            
+
             if (size != view.byteLength) return false;
-            
+
             let duplicate = copy(buffer);
             let duplview = new DataView(duplicate);
             duplview.setUint32(crc_offset, 0);
@@ -648,8 +731,12 @@ var downloadImage = null;
             return (crc == crc_calc);
         }
 
-        vidField.addEventListener("change", function() {
+        vidField.addEventListener("change", function () {
             vid = parseInt(vidField.value, 16);
+        });
+
+        document.getElementById('saveAudioSettings').addEventListener('click', function () {
+            saveAudioDeviceSettings();
         });
 
         /*transferSizeField.addEventListener("change", function() {
@@ -673,14 +760,14 @@ var downloadImage = null;
                 field.setCustomValidity("");
             }
         });*/
-        
-        downloadImage = async function(url) {
+
+        downloadImage = async function (url) {
             firmwareFile = null;
             clearReadyStatus();
 
             clearLog();
             logInfo("Downloading...");
-            
+
             const response = await fetch(url);
             if (!response.ok) {
                 clearLog();
@@ -688,7 +775,7 @@ var downloadImage = null;
                 setReadyStatus("File download failed")
                 return false;
             }
-            
+
             const data = await response.arrayBuffer();
             let crcCheck = validate_crc(data);
             setLogContext(downloadLog);
@@ -708,20 +795,20 @@ var downloadImage = null;
             //logContext.scrollIntoView();
             setLogContext(null);
             firmwareFile = data;
-            
+
             return true;
         }
 
         let downloadLinks = document.querySelectorAll(".selectImage");
         downloadLinks.forEach((link) => {
             const url = link.href;
-            link.addEventListener('click', function() {
+            link.addEventListener('click', function () {
                 downloadImage(url);
             });
             link.href = "#";
         });
 
-        connectButton.addEventListener('click', function() {
+        connectButton.addEventListener('click', function () {
             if (device) {
                 device.close().then(onDisconnect);
                 device = null;
@@ -765,6 +852,7 @@ var downloadImage = null;
                             device.firmwareVersion = version;
                             infoDisplay.textContent = infoDisplay.textContent + "Firmware version: " + device.firmwareVersion + "\n";
                             checkUpdate(pid, device.firmwareVersion);
+                            showAudioDeviceSettings(pid);
                         }
                     }
                 ).catch(error => {
@@ -802,13 +890,13 @@ var downloadImage = null;
             }
         });*/
 
-        firmwareFileField.addEventListener("change", function() {
+        firmwareFileField.addEventListener("change", function () {
             firmwareFile = null;
             clearReadyStatus();
             if (firmwareFileField.files.length > 0) {
                 let file = firmwareFileField.files[0];
                 let reader = new FileReader();
-                reader.onload = function() {
+                reader.onload = function () {
                     let crcCheck = validate_crc(reader.result);
                     setLogContext(downloadLog);
                     clearLog();
@@ -830,7 +918,7 @@ var downloadImage = null;
             }
         });
 
-        downloadButton.addEventListener('click', async function(event) {
+        downloadButton.addEventListener('click', async function (event) {
             event.preventDefault();
             event.stopPropagation();
             if (!configForm.checkValidity()) {

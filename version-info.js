@@ -21,12 +21,12 @@ var update_version_info = {};
         let verLeft = left[0].split("-")[0].split(".");
         let verRight = right[0].split("-")[0].split(".");
         
-        if (verLeft[0] > verRight[0]) return true;
-        if (verLeft[0] < verRight[0]) return false;
-        if (verLeft[1] > verRight[1]) return true;
-        if (verLeft[1] < verRight[1]) return false;
-        if (verLeft[2] > verRight[2]) return true;
-        if (verLeft[2] < verRight[2]) return false;
+        if (parseInt(verLeft[0]) > parseInt(verRight[0])) return true;
+        if (parseInt(verLeft[0]) < parseInt(verRight[0])) return false;
+        if (parseInt(verLeft[1]) > parseInt(verRight[1])) return true;
+        if (parseInt(verLeft[1]) < parseInt(verRight[1])) return false;
+        if (parseInt(verLeft[2]) > parseInt(verRight[2])) return true;
+        if (parseInt(verLeft[2]) < parseInt(verRight[2])) return false;
         
         // equal
         return false;
@@ -60,8 +60,7 @@ var update_version_info = {};
     const RODEC_MX = 0x7f00;
     const RODEC_ONE = 0x7f80;
     
-  
-    update_version_info.add_version(RODEC_MX, "1.0.6", "rodec-mx-1.0.6.img");
 
-    update_version_info.add_version(RODEC_ONE, "1.0.6", "rodec-one-1.0.6.img");
+    update_version_info.add_version(RODEC_MX, "1.0.11", "rodec-mx-1.0.11.img");
+    update_version_info.add_version(RODEC_ONE, "1.0.11", "rodec-one-1.0.11.img");
 })();

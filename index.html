@@ -1,98 +1,121 @@
 <!DOCTYPE html>
 <html>
-  <head>
-    <link rel="stylesheet" type="text/css" href="sakura.css" />
-    <title>WebUSB DFU</title>
-    <script src="version-info.js"></script>
-    <script src="dfu.js"></script>
-    <script src="dfuse.js"></script>
-    <script src="FileSaver.js"></script>
-    <script src="dfu-util.js"></script>
-    <style>
-      p.warning {
-        color: red;
-      }
-      p.error {
-        color: red;
-        font-weight: bold;
-      }
-      label.radio {
-        display: inline;
-      }
-      input:invalid {
-        color:red;
-      }
-	  a.selectImage {
-		display: none;
-	  }
-    </style>
-  </head>
-  <body>
+
+<head>
+	<link rel="stylesheet" type="text/css" href="sakura.css" />
+	<title>WebUSB DFU</title>
+	<script src="version-info.js"></script>
+	<script src="dfu.js"></script>
+	<script src="dfuse.js"></script>
+	<script src="FileSaver.js"></script>
+	<script src="dfu-util.js"></script>
+	<style>
+		p.warning {
+			color: red;
+		}
+
+		p.error {
+			color: red;
+			font-weight: bold;
+		}
+
+		label.radio {
+			display: inline;
+		}
+
+		input:invalid {
+			color: red;
+		}
+
+		a.selectImage {
+			display: none;
+		}
+	</style>
+</head>
+
+<body>
 	<!--<div class="row" style="border-style: solid; border-color: blue; text-align: center;">
 		<p>The old programmer is at <a href="https://vaski.nl/rodec-usb/old/">https://vaski.nl/rodec-usb/old/</a></p>
 	</div>-->
 	<h1> Rodec MX Modular Firmware Update </h1>
 	<div class="row">
 		<div class="column">
-		<p>
-		  <span id="status"></span>
-		</p>
-		<p style="display: none">
-		  <label for="vid">Vendor ID (hex):</label>
-		  <input list="vendor_ids" type="text" name="vid" id="vid" maxlength="6" size="8" pattern="0x[A-Fa-f0-9]{1,4}"/>
-		  <datalist id="vendor_ids">
-			<option value="0xAA54">Rodec prototype</option>
-		  </datalist>
-		</p>
-		<p>
-		  <button id="connect">Connect</button>
-		</p>
-		<dialog id="interfaceDialog" style="display: none;">
-		  Your device has multiple DFU interfaces. Select one from the list below:
-		  <form id="interfaceForm" method="dialog">
-			<button id="selectInterface" type="submit">Select interface</button>
-		  </form>
-		</dialog>
-		<p>
-		  <div id="usbInfo" style="white-space: pre; font-size: 75%; display: none;"></div>
-		  <div id="dfuInfo" style="white-space: pre; font-size: 75%; display: none;"></div>
-		</p>
+			<p>
+				<span id="status"></span>
+			</p>
+			<p style="display: none">
+				<label for="vid">Vendor ID (hex):</label>
+				<input list="vendor_ids" type="text" name="vid" id="vid" maxlength="6" size="8"
+					pattern="0x[A-Fa-f0-9]{1,4}" />
+				<datalist id="vendor_ids">
+					<option value="0xAA54">Rodec prototype</option>
+				</datalist>
+			</p>
+			<p>
+				<button id="connect">Connect</button>
+			</p>
+			<dialog id="interfaceDialog" style="display: none;">
+				Your device has multiple DFU interfaces. Select one from the list below:
+				<form id="interfaceForm" method="dialog">
+					<button id="selectInterface" type="submit">Select interface</button>
+				</form>
+			</dialog>
+			<p>
+			<div id="usbInfo" style="white-space: pre; font-size: 75%; display: none;"></div>
+			<div id="dfuInfo" style="white-space: pre; font-size: 75%; display: none;"></div>
+			</p>
+			<div id="audioDeviceSettingsDiv" style="display:none;">
+				<fieldset>
+					<legend>Audio device settings</legend>
+					<div id="channelConfigRow">
+						<div>
+							<label for="channelConfig">Channel configuration:</label>
+							<select id="channelConfig"></select>
+						</div>
+						<div>
+							<button id="saveAudioSettings" type="button">Save</button>
+						</div>
+					</div>
+				</fieldset>
+			</div>
 			<div>
-			<fieldset>
-			  <form id="configForm">
-			  
-				<!--<legend>Firmware update</legend>
+
+				<fieldset>
+					<form id="configForm">
+
+						<!--<legend>Firmware update</legend>
 				<fieldset>-->
-				  <legend>Firmware update</legend>
-				  <div class="log" id="currentVersionInfo"></div>
-				  <p>
-					<input type="file" id="firmwareFile" name="file" disabled="true"/>
-				  </p>
-				  <div class="log" id="readyStatus"></div>
-				  <p>
-					<button id="download" disabled="true">Update</button>
-				  </p>
-				  <div class="log" id="downloadLog" style="display: none;"></div>
-				<!--</fieldset>-->
-			  </form>
-			</fieldset>
+						<legend>Firmware update</legend>
+						<div class="log" id="currentVersionInfo"></div>
+						<p>
+							<input type="file" id="firmwareFile" name="file" disabled="true" />
+						</p>
+						<div class="log" id="readyStatus"></div>
+						<p>
+							<button id="download" disabled="true">Update</button>
+						</p>
+						<div class="log" id="downloadLog" style="display: none;"></div>
+						<!--</fieldset>-->
+					</form>
+				</fieldset>
 			</div>
 		</div>
 		<div class="column">
 			<p>
-			  Connect the MX Modular to your computer.
+				Connect the MX Modular to your computer.
 			</p>
 			<p>
-			  Click the "Connect" button on the left to open a connection to the device.
-			  <img src="connect_dialog.png" width="400px">
+				Click the "Connect" button on the left to open a connection to the device.
+				<img src="connect_dialog.png" width="400px">
 			</p>
 			<p>
-			  Currently only Google Chrome supports the required WebUSB capabilities.
+				Currently only Google Chrome supports the required WebUSB capabilities.
 			</p>
 			<p>
-			  Once connected, click "Update" if an update is available.
+				Once connected, click "Update" if an update is available.
 			</p>
 		</div>
 	</div>
-  </body>
+</body>
+
 </html>
